@@ -1,6 +1,7 @@
 import { MapController } from '../core/MapController';
 import { TimelineController } from '../core/TimelineController';
 import { CatalogClient } from '../network/CatalogClient';
+import { SituationPanel } from '../situation/SituationPanel';
 import type { FireBootstrap, Snapshot, SnapshotCatalog } from '../types';
 import { CatalogSelectionState } from './CatalogSelectionState';
 import { PlaybackState } from './PlaybackState';
@@ -78,10 +79,11 @@ export class AppCoordinator {
   private readonly pipelineElement = requiredElement<HTMLElement>('spec-pipeline');
   private readonly sourceElement = requiredElement<HTMLElement>('spec-source');
   private readonly errorElement = requiredElement<HTMLElement>('error-message');
+  private readonly situation: SituationPanel | null;
   private playbackTimer: number | null = null;
   private terrainBusy = false;
 
-  constructor(catalogUrl: string, bootstrap: FireBootstrap | null) {
+  constructor(catalogUrl: string, bootstrap: FireBootstrap | null, fireId: string | null = null) {
     this.mapController = new MapController('map', bootstrap);
     this.timeline = new TimelineController({
       onSelect: (index) => this.selectHistorical(index),
@@ -90,6 +92,7 @@ export class AppCoordinator {
       onSpeedChange: () => this.restartPlayback()
     });
     this.catalogClient = new CatalogClient(catalogUrl);
+    this.situation = fireId ? new SituationPanel(fireId) : null;
     this.configureUi(bootstrap);
   }
 
@@ -242,7 +245,11 @@ export class AppCoordinator {
       meta.stale ? 'Cached catalog · update failed' : 'Catalog current',
       meta.stale ? 'error' : 'ready'
     );
-    if (!meta.stale) this.clearError();
+    if (!meta.stale) {
+      this.clearError();
+      // The catalog request prewarms the situation summary, so this read is usually a cache hit.
+      void this.situation?.refresh();
+    }
     if (!update.changed) return;
     this.configureCatalog(nextCatalog);
     if (update.targetIndex !== null) void this.selectSnapshotByIndex(update.targetIndex);

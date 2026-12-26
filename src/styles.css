@@ -120,7 +120,36 @@ dd { overflow: hidden; margin: 0; font-size: 0.78rem; text-overflow: ellipsis; w
 .maplibregl-ctrl-group { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--glass-strong); }
 .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
 
+.situation { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.situation[hidden] { display: none; }
+.situation__title { margin: 0; font-size: 0.95rem; }
+.situation__subtitle { margin: 14px 0 6px; color: var(--muted); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.situation .spec-grid { margin: 12px 0 4px; }
+.situation dd { white-space: normal; }
+.situation__outside[data-alert="true"] { color: #f9a8d4; font-weight: 700; }
+.situation__list { margin: 0; padding-left: 18px; font-size: 0.76rem; line-height: 1.45; }
+.situation__notes { margin-top: 12px; color: var(--muted); font-size: 0.68rem; }
+.situation__exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.situation__export {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.07);
+  color: var(--ink); font-size: 0.74rem; text-decoration: none;
+}
+.situation__export:hover { border-color: rgba(255,255,255,0.35); }
+
+.fire-weather-banner {
+  position: fixed; z-index: 12; top: 20px; left: 50%; transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 200px)); margin: 0; padding: 9px 16px;
+  border: 1px solid rgba(251, 113, 133, 0.7); border-radius: 999px;
+  background: rgba(127, 29, 29, 0.92); color: #fff1f2;
+  font-size: 0.8rem; font-weight: 700; text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+.fire-weather-banner[hidden] { display: none; }
+.fire-weather-banner[data-level="watch"] { border-color: rgba(251, 191, 36, 0.7); background: rgba(120, 53, 15, 0.92); }
+
 @media (max-width: 640px) {
+  .fire-weather-banner { top: 58px; left: 10px; right: 10px; max-width: none; transform: none; border-radius: 14px; }
   .menu-toggle { top: 10px; left: 10px; }
   .terrain-toggle { left: 62px; }
   .specifications { top: 60px; left: 10px; width: calc(100vw - 20px); padding: 14px; }

@@ -33,8 +33,31 @@
       <div class="spec-grid__wide"><dt>Data cadence</dt><dd id="spec-source">FIRMS 3h · Sentinel acquisition-driven</dd></div>
     </dl>
 
+    <section id="situation" class="situation" aria-labelledby="situation-title" hidden>
+      <h2 id="situation-title" class="situation__title">Situation</h2>
+      <dl class="spec-grid">
+        <div><dt>Reported size</dt><dd id="situation-size">—</dd></div>
+        <div><dt>Perimeter</dt><dd id="situation-perimeter">—</dd></div>
+        <div><dt>Newest satellite pass</dt><dd id="situation-pass">—</dd></div>
+        <div><dt>Heat, last 24 h</dt><dd id="situation-heat">—</dd></div>
+        <div class="spec-grid__wide"><dt>Heat outside the perimeter</dt><dd id="situation-outside" class="situation__outside">—</dd></div>
+        <div class="spec-grid__wide"><dt>New 375 m heat cells per day (UTC)</dt><dd id="situation-growth">—</dd></div>
+      </dl>
+      <h3 class="situation__subtitle">NWS alerts at the origin</h3>
+      <ul id="situation-alerts" class="situation__list"></ul>
+      <h3 class="situation__subtitle">Download for TAK, Avenza, or Google Earth</h3>
+      <p class="situation__exports">
+        <a id="export-kml-24" class="situation__export">KML · 24 h</a>
+        <a id="export-kml-72" class="situation__export">KML · 72 h</a>
+        <a id="export-geojson-24" class="situation__export">GeoJSON · 24 h</a>
+      </p>
+      <ul id="situation-notes" class="situation__list situation__notes"></ul>
+    </section>
+
     <p id="error-message" class="error" role="alert" hidden></p>
   </section>
+
+  <p id="fire-weather-banner" class="fire-weather-banner" role="status" hidden></p>
 
   <section class="timeline" aria-label="Fire progression timeline">
     <button id="play-button" class="timeline__button" type="button" aria-label="Play timeline">Play</button>

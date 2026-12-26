@@ -17,6 +17,9 @@ export const LAYER_SAM_FILL = 'sam-body-fill';
 export const LAYER_SAM_LINE = 'sam-body-outline';
 export const LAYER_FIRMS = 'viirs-thermal-field';
 export const LAYER_SENTINEL = 'sentinel-acquisition';
+/** Recent VIIRS cells outside the current perimeter: the "past the line" overlay. */
+export const LAYER_HEAT_OUTSIDE = 'operational-heat-outside';
+export const HEAT_OUTSIDE_CONTEXT = 'heat-outside-perimeter';
 
 export const DEFAULT_BASE_IMAGERY: BaseImagery = {
   tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
@@ -37,7 +40,8 @@ export const OPERATIONAL_LAYERS = [
   ...CONTEXT_LABEL_LAYERS,
   'operational-fill',
   'operational-line',
-  'operational-points'
+  'operational-points',
+  LAYER_HEAT_OUTSIDE
 ] as const;
 export const ORDERED_OVERLAY_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
@@ -48,6 +52,7 @@ export const ORDERED_OVERLAY_LAYER_IDS = [
   'operational-fill',
   'operational-line',
   'operational-points',
+  LAYER_HEAT_OUTSIDE,
   'event-area-outline'
 ] as const;
 export const RASTER_ASSERTION_LAYER_IDS = [
@@ -233,6 +238,25 @@ export function persistentLayers(): LayerSpecification[] {
         'circle-radius': 4,
         'circle-stroke-color': '#fff',
         'circle-stroke-width': 1
+      }
+    },
+    {
+      id: LAYER_HEAT_OUTSIDE,
+      type: 'circle',
+      source: SOURCE_OPERATIONAL,
+      filter: ['==', ['get', 'contextType'], HEAT_OUTSIDE_CONTEXT],
+      layout: { visibility: 'none' },
+      paint: {
+        // Hollow magenta rings: distinct from the heat ramp and readable on burned imagery.
+        'circle-color': 'rgba(236, 72, 153, 0.18)',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 12, 7, 15, 11],
+        'circle-stroke-color': [
+          'interpolate', ['linear'], ['coalesce', ['get', 'ageHours'], 0],
+          0, '#ff2bd6',
+          12, '#f472b6',
+          24, '#f9a8d4'
+        ],
+        'circle-stroke-width': 2.2
       }
     },
     {

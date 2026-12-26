@@ -2,12 +2,14 @@ import { AppCoordinator } from './app/AppCoordinator';
 import type { FireBootstrap } from './types';
 import '../styles.css';
 
-/** The generic map always uses a live IRWIN catalog; the landing page owns fire selection. */
-function catalogUrl(): string {
+function fireParam(): string | null {
   const fire = new URLSearchParams(window.location.search).get('fire');
-  if (fire && /^irwin:[0-9a-fA-F-]{20,40}$/.test(fire)) {
-    return `./api/catalog?fire=${encodeURIComponent(fire)}`;
-  }
+  return fire && /^irwin:[0-9a-fA-F-]{20,40}$/.test(fire) ? fire : null;
+}
+
+/** The generic map always uses a live IRWIN catalog; the landing page owns fire selection. */
+function catalogUrl(fire: string | null): string {
+  if (fire) return `./api/catalog?fire=${encodeURIComponent(fire)}`;
   window.location.replace('./');
   return './api/catalog?fire=invalid';
 }
@@ -22,4 +24,5 @@ function readBootstrap(): FireBootstrap | null {
   }
 }
 
-new AppCoordinator(catalogUrl(), readBootstrap()).start();
+const fire = fireParam();
+new AppCoordinator(catalogUrl(fire), readBootstrap(), fire).start();
