@@ -137,6 +137,16 @@ dd { overflow: hidden; margin: 0; font-size: 0.78rem; text-overflow: ellipsis; w
 }
 .situation__export:hover { border-color: rgba(255,255,255,0.35); }
 
+.situation__legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; font-size: 0.7rem; color: var(--muted); }
+.situation__legend li { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); }
+.swatch--0 { background: #9ca3af; }
+.swatch--1 { background: #b91c1c; }
+.swatch--2 { background: #ea580c; }
+.swatch--3 { background: #f59e0b; }
+.swatch--4 { background: #fde047; }
+.swatch--outside { background: transparent; border: 2px solid #ff2bd6; border-radius: 50%; }
+
 .fire-weather-banner {
   position: fixed; z-index: 12; top: 20px; left: 50%; transform: translateX(-50%);
   max-width: min(520px, calc(100vw - 200px)); margin: 0; padding: 9px 16px;

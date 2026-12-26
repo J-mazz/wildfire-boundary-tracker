@@ -4,6 +4,7 @@ import type { BaseImagery, Bounds, EventConfiguration, FireBootstrap, Snapshot }
 import { MapOverlayManager } from './MapOverlayManager';
 import { SentinelRaster } from './SentinelRaster';
 import { VectorLayerData } from './VectorLayerData';
+import { heatAreasFromCollection } from './HeatAreaData';
 import {
   BASE_LAYER,
   BASE_SOURCE,
@@ -11,6 +12,7 @@ import {
   DEFAULT_BASE_IMAGERY,
   EVENT_AREA_LAYER,
   SOURCE_FIRMS,
+  SOURCE_HEAT_AREAS,
   SOURCE_OPERATIONAL,
   SOURCE_SAM,
   eventAreaData,
@@ -123,9 +125,12 @@ export class MapController {
     (this.map.getSource(SOURCE_SAM) as GeoJSONSource).setData(samData);
     (this.map.getSource(SOURCE_OPERATIONAL) as GeoJSONSource).setData(operationalData);
     (this.map.getSource(SOURCE_FIRMS) as GeoJSONSource).setData(firmsData);
+    const heatAreas = heatAreasFromCollection(firmsData);
+    (this.map.getSource(SOURCE_HEAT_AREAS) as GeoJSONSource).setData(heatAreas);
     this.overlays.setVisibility(SOURCE_SAM, samLayers.length > 0);
     this.overlays.setVisibility(SOURCE_OPERATIONAL, operationalLayers.length > 0);
     this.overlays.setVisibility(SOURCE_FIRMS, firmsLayers.length > 0);
+    this.overlays.setVisibility(SOURCE_HEAT_AREAS, heatAreas.features.length > 0);
     this.overlays.raise();
   }
 

@@ -30,6 +30,24 @@ Every rendered layer comes from real observations. Nothing is fabricated.
 1. Open the current-fire landing page and search by incident name or state.
 2. Pick an incident. Its shareable URL contains only the NIFC IRWIN identifier.
 3. Scrub the three-hour timeline, press Play, or select Live.
+4. Open the ⋮ panel for the situation summary and the field downloads.
+
+## For crews and planners
+
+- **Heat outside the line:** VIIRS heat from the last 24 hours that sits more than 0.5 km
+  outside the current WFIGS perimeter is ringed in magenta, with its count, distance and
+  direction in the panel. Cells seen after the perimeter was mapped are counted separately.
+- **Heat areas by intensity:** each frame's active heat (last 24 hours) is drawn as smooth
+  filled areas banded by fire radiative power, with burned-out interiors left open. These
+  come from 375 m satellite pixels, not from imagery segmentation.
+- **Fire weather:** active NWS alerts at the origin. A Red Flag Warning or Fire Weather
+  Watch shows as a banner over the map.
+- **Growth and freshness:** new 375 m heat cells per day, the age of the newest satellite
+  pass, and the age of the perimeter.
+- **Downloads:** KML (ATAK and WinTAK, Avenza Maps, Google Earth, ArcGIS) and GeoJSON with
+  the perimeter, heat areas, and age-colored heat pixels, for offline use on the line.
+
+This is not an official incident product. Confirm with the incident's GIS and intel staff.
 
 ## Documentation
 

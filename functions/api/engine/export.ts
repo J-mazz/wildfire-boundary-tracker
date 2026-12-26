@@ -3,6 +3,7 @@ import type { Detection } from './domain';
 import type { FireState } from './fire-state';
 import { KM_PER_DEGREE_LATITUDE } from './geometry';
 import { HEAT_CELL_METERS, heatCellKeyer, outsideHeat, type OutsideHeat, type Situation } from './situation';
+import { HEAT_BANDS, buildHeatAreas } from '../../../src/ts/shared/heatAreas';
 
 export const EXPORT_FORMATS = ['kml', 'geojson'] as const;
 export const EXPORT_LAYERS = ['all', 'outside'] as const;
@@ -126,6 +127,22 @@ function outsideFeatures(outside: OutsideHeat | null): Feature[] {
   }));
 }
 
+/** Smooth filled areas of the last 24 h of heat, banded by fire radiative power. */
+function heatAreaFeatures(detections: readonly Detection[], nowMs: number): Feature[] {
+  const areas = buildHeatAreas(detections.map((detection) => ({
+    longitude: detection.lon,
+    latitude: detection.lat,
+    frpMw: detection.frp,
+    confidence: detection.confidence,
+    ageHours: Math.max(0, nowMs - detection.observedAtMs) / HOUR_MS
+  })));
+  return areas.features.map((feature) => ({
+    type: 'Feature',
+    properties: { ...feature.properties, name: feature.properties.label, windowHours: 24 },
+    geometry: feature.geometry
+  }));
+}
+
 function incidentFeature(state: FireState, situation: Situation | null): Feature {
   return {
     type: 'Feature',
@@ -160,12 +177,12 @@ export function buildExport(state: FireState, request: ExportRequest, situation:
   if (request.layer === 'outside') return { type: 'FeatureCollection', properties, features: outsideFeatures(outside) };
   const keyOf = heatCellKeyer(outside?.referenceLatitude ?? state.incident.center[1]);
   const outsideKeys = new Set((outside?.points ?? []).map((point) => keyOf(point.longitude, point.latitude)));
-  const heat = windowDetections(detections, nowMs, request.hours)
-    .map((detection) => heatFeature(detection, nowMs, outsideKeys.has(keyOf(detection.lon, detection.lat))));
+  const inWindow = windowDetections(detections, nowMs, request.hours);
+  const heat = inWindow.map((detection) => heatFeature(detection, nowMs, outsideKeys.has(keyOf(detection.lon, detection.lat))));
   return {
     type: 'FeatureCollection',
     properties,
-    features: [incidentFeature(state, situation), ...perimeterFeatures(state), ...heat]
+    features: [incidentFeature(state, situation), ...perimeterFeatures(state), ...heatAreaFeatures(inWindow, nowMs), ...heat]
   };
 }
 
@@ -228,6 +245,17 @@ function placemark(feature: Feature, style: string, name: string, geometry: stri
   return `<Placemark><name>${xml(name)}</name><styleUrl>#${style}</styleUrl>${extendedData(feature.properties)}${geometry}</Placemark>`;
 }
 
+/** '#rrggbb' to KML 'aabbggrr'. */
+function kmlColor(hex: string, alpha: string): string {
+  return `${alpha}${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}`;
+}
+
+function heatAreaStyles(): string {
+  return HEAT_BANDS.map((band) =>
+    `<Style id="heat-area-${band.band}"><LineStyle><color>${kmlColor(band.color, 'ff')}</color><width>1.5</width></LineStyle>`
+    + `<PolyStyle><color>${kmlColor(band.color, band.band === 0 ? '40' : '80')}</color></PolyStyle></Style>`).join('');
+}
+
 function styles(): string {
   const heat = AGE_CLASSES.map((entry) =>
     `<Style id="${entry.id}"><LineStyle><color>${entry.kmlColor}</color><width>1</width></LineStyle>`
@@ -237,6 +265,7 @@ function styles(): string {
     + '<Style id="outside"><LineStyle><color>ffff00ff</color><width>3</width></LineStyle>'
     + '<PolyStyle><color>990000ff</color></PolyStyle></Style>'
     + '<Style id="incident"><IconStyle><scale>1.1</scale></IconStyle></Style>'
+    + heatAreaStyles()
     + heat;
 }
 
@@ -276,6 +305,9 @@ export function toKml(collection: ExportCollection): string {
     .map((feature) => placemark(feature, 'perimeter', String(feature.properties.name), geometryKml(feature.geometry)))
     .join('');
   const outside = byLayer('heat-outside-perimeter').map(heatPlacemark).join('');
+  const areas = byLayer('heat-area')
+    .map((feature) => placemark(feature, `heat-area-${String(feature.properties.band)}`, String(feature.properties.name), geometryKml(feature.geometry)))
+    .join('');
   const notes = (collection.properties.notes as string[] | undefined ?? []).join(' ');
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
@@ -283,6 +315,7 @@ export function toKml(collection: ExportCollection): string {
     + `<description>${xml(notes)}</description>${styles()}${incident}`
     + folder('Current perimeter', perimeter)
     + folder('Heat outside the perimeter', outside)
+    + folder('Heat areas, last 24 h, by intensity', areas)
     + heatFolders(byLayer('heat'))
     + '</Document></kml>\n';
 }

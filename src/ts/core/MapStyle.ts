@@ -12,6 +12,10 @@ export const BASE_LAYER = 'world-imagery';
 export const SOURCE_SAM = 'sam-fire-body';
 export const SOURCE_OPERATIONAL = 'operational-vectors';
 export const SOURCE_FIRMS = 'viirs-trail';
+/** Smooth filled heat areas derived per frame from the VIIRS points (see shared/heatAreas). */
+export const SOURCE_HEAT_AREAS = 'viirs-heat-areas';
+export const LAYER_HEAT_AREA_FILL = 'viirs-heat-area-fill';
+export const LAYER_HEAT_AREA_LINE = 'viirs-heat-area-outline';
 export const SOURCE_SENTINEL = 'sentinel-acquisition';
 export const LAYER_SAM_FILL = 'sam-body-fill';
 export const LAYER_SAM_LINE = 'sam-body-outline';
@@ -45,6 +49,8 @@ export const OPERATIONAL_LAYERS = [
 ] as const;
 export const ORDERED_OVERLAY_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
+  LAYER_HEAT_AREA_FILL,
+  LAYER_HEAT_AREA_LINE,
   LAYER_FIRMS,
   LAYER_SAM_FILL,
   LAYER_SAM_LINE,
@@ -57,6 +63,7 @@ export const ORDERED_OVERLAY_LAYER_IDS = [
 ] as const;
 export const RASTER_ASSERTION_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
+  LAYER_HEAT_AREA_FILL,
   LAYER_FIRMS,
   LAYER_SAM_FILL,
   LAYER_SAM_LINE,
@@ -91,7 +98,8 @@ export function persistentSources(): ReadonlyArray<[string, GeoJSONSourceSpecifi
       data: EMPTY_COLLECTION,
       attribution: '© OpenStreetMap contributors'
     }],
-    [SOURCE_FIRMS, { type: 'geojson', data: EMPTY_COLLECTION }]
+    [SOURCE_FIRMS, { type: 'geojson', data: EMPTY_COLLECTION }],
+    [SOURCE_HEAT_AREAS, { type: 'geojson', data: EMPTY_COLLECTION }]
   ];
 }
 
@@ -238,6 +246,29 @@ export function persistentLayers(): LayerSpecification[] {
         'circle-radius': 4,
         'circle-stroke-color': '#fff',
         'circle-stroke-width': 1
+      }
+    },
+    {
+      id: LAYER_HEAT_AREA_FILL,
+      type: 'fill',
+      source: SOURCE_HEAT_AREAS,
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['coalesce', ['get', 'color'], '#b91c1c'],
+        // Bands stack from least to most significant; the hottest cores read most solid.
+        'fill-opacity': ['match', ['get', 'band'], 0, 0.22, 1, 0.34, 2, 0.42, 3, 0.5, 0.58],
+        'fill-antialias': true
+      }
+    },
+    {
+      id: LAYER_HEAT_AREA_LINE,
+      type: 'line',
+      source: SOURCE_HEAT_AREAS,
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: {
+        'line-color': ['coalesce', ['get', 'color'], '#b91c1c'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 1.4],
+        'line-opacity': 0.85
       }
     },
     {

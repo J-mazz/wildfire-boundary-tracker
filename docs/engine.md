@@ -7,14 +7,22 @@ FIRMS supplies the recurring VIIRS observations that grow it.
 
 1. NIFC/IRWIN supplies the incident name, discovery time, and origin point.
 2. A buffer around that point seeds the FIRMS request. Its radius is at least 12 km and
-  grows with the incident acreage reported by NIFC.
-3. TypeScript middleware fetches VIIRS data in parallel four-day batch lanes, then
+  grows with the incident acreage reported by NIFC. When a current WFIGS perimeter exists,
+  the box also covers the perimeter's extent plus 5 km, so long or wind-driven fires are
+  not clipped by a circle of equal area.
+3. Detection-driven secondary fetch: after the history lanes are ingested, the adapter
+  reads the extent of heat from the last 36 hours straight from WASM memory (before
+  finalize). If it reaches the edge of the search box, which is where overnight growth
+  shows before WFIGS acreage catches up, the box is widened by half its span toward those
+  sides and the last two days are fetched again over the wider box. The engine's
+  sort-and-dedupe removes the overlap.
+4. TypeScript middleware fetches VIIRS data in parallel four-day batch lanes, then
   serially streams each valid response
   bytes directly into a fresh C++26 WebAssembly instance.
-4. C++ parses CSV using raw `const char*` cursors and pointer arithmetic, sorts and
+5. C++ parses CSV using raw `const char*` cursors and pointer arithmetic, sorts and
   deduplicates fixed 64-byte records in place, grows the footprint with a bounded padding
   rule, and answers timeline coverage/range queries over the finalized order.
-5. TypeScript reads the fixed record and 16-byte query-result ABIs with `DataView`, then
+6. TypeScript reads the fixed record and 16-byte query-result ABIs with `DataView`, then
   serializes catalog and per-frame GeoJSON. It does not parse FIRMS CSV or scan records to
   select timeline windows.
 
@@ -49,6 +57,22 @@ operation so mutable linear memory never crosses requests.
   it only on the newest snapshot because it is an operational perimeter, not historical
   progression or model segmentation. Edge-cached 5 minutes.
 
+- `GET /api/situation?fire=irwin:<id>`
+  One-glance status for planners: reported size and containment, perimeter age and mapped
+  acres, newest pass age, detections in the last 6/12/24 hours, heat outside the perimeter
+  (375 m cells more than 0.5 km past the outer edge in the last 24 hours, with count,
+  furthest distance, direction, and how many were seen after the perimeter was mapped), new
+  heat cells per UTC day, active NWS alerts at the origin (api.weather.gov, no key), and
+  plain-language caveats. Prewarmed by every catalog build. Edge-cached 5 minutes.
+
+- `GET /api/export?fire=irwin:<id>&format=kml|geojson&hours=1-168&layer=all|outside`
+  Field download. `layer=all` returns the incident point, the WFIGS perimeter, smooth heat
+  areas for the last 24 hours banded by FRP, and every VIIRS detection in the window tagged
+  with age class and an outside-the-line flag. KML draws detections as 375 m pixel squares
+  in age-classed folders. `layer=outside` returns only the outside-the-line cells; the live
+  catalog snapshot advertises it as a `heat-outside-perimeter` overlay. Edge-cached 5
+  minutes.
+
 All Functions are strict TypeScript. `functions/api/_http.ts` owns timeouts, sanitized
 errors, structured logs, and deferred-operation reporting. Focused modules under
 `functions/api/engine/` own domain types, NIFC validation and clients, FIRMS batching,
@@ -66,6 +90,22 @@ catalog frames and binary searches for single-frame ranges. The adapter injects
 a 3,072-byte/128-frame query scratch area. Allocation failure is deterministic, there is no
 heap fallback or global `new`/`delete` override, and each fresh Wasm instance retains the same
 request-local singleton semantics.
+
+## Subrequest budget
+
+Cloudflare counts every `fetch()` and every Cache API `match`/`put`/`delete` against one
+per-invocation quota: 50 on the Workers Free plan, 10,000 by default on paid plans. Each
+handler takes slots from a `SubrequestBudget` (default 45; set the optional
+`SUBREQUEST_BUDGET` variable to raise it on a paid plan). Priority order:
+
+1. The handler's own cache lookup and its final cache writes.
+2. NIFC incident and perimeter, then NWS alerts.
+3. FIRMS history lanes, newest batch first, three slots each (match, fetch, put); a cache
+   hit refunds two. Lanes that do not fit are skipped oldest first and the reason says so.
+4. The secondary fetch, then frame-cache prewarming newest first with whatever is left.
+
+Every request logs a `subrequest_budget` line with the limit, the slots spent, and any
+shed operations, so the default can be tuned from real traffic.
 
 ## FIRMS quota protection
 

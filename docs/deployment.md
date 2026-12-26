@@ -26,7 +26,11 @@ secret for the VIIRS thermal feed:
 wrangler pages secret put FIRMS_MAP_KEY --project-name <project>
 ```
 
-Without it the site still works: the landing page and catalogs load from NIFC, and each
+Optionally, on a paid Workers plan, raise the per-request subrequest budget (default 45, sized
+for the free plan's 50) with a plain environment variable named `SUBREQUEST_BUDGET` set in
+the Pages project settings, for example `1000`. Values below 10 or above 10,000 are ignored.
+
+Without the FIRMS key the site still works: the landing page and catalogs load from NIFC, and each
 frame reports that FIRMS is unconfigured.
 
 Copy `.dev.vars.example` to `.env.local` for local development. `npm run typecheck`
