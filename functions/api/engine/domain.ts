@@ -30,11 +30,18 @@ export interface Detection {
   brightTi5: number | null;
 }
 
+export type EdgeSide = 'north' | 'east' | 'south' | 'west';
+
 export interface DetectionResult {
   detections: Detection[] | null;
   timeline: FirmsTimeline | null;
+  /** Footprint grown by the engine around the search box and every detection. */
   bounds: Bounds;
   reason: string | null;
+  /** Box actually sent to FIRMS, after any detection-driven widening. */
+  searchBounds: Bounds;
+  /** Sides widened because recent heat reached them; empty when no secondary fetch ran. */
+  expandedToward: EdgeSide[];
 }
 
 export interface PointFeature {

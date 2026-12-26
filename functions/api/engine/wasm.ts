@@ -171,6 +171,31 @@ export function readDetections(engine: FirmsExports): Detection[] {
   return detections;
 }
 
+/**
+ * Extent of ingested records observed at or after `sinceMs`, read before finalize. Records may
+ * still be unsorted and duplicated at this point; only positions and times are inspected, so
+ * the secondary-fetch decision never needs a second WASM pass or a JavaScript record copy.
+ */
+export function recentExtent(engine: FirmsExports, sinceMs: number): Bounds | null {
+  const count = engine.firms_count();
+  const stride = engine.firms_record_stride();
+  if (stride !== RECORD_STRIDE) throw new Error(`FIRMS WASM record stride mismatch (${stride}).`);
+  const pointer = engine.firms_records();
+  const byteLength = checkedRegion(engine.memory, pointer, count, stride, 'records');
+  const view = new DataView(engine.memory.buffer, pointer, byteLength);
+  const extent: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let offset = 0; offset < byteLength; offset += stride) {
+    if (Number(view.getBigInt64(offset + 16, true)) < sinceMs) continue;
+    const latitude = view.getFloat64(offset, true);
+    const longitude = view.getFloat64(offset + 8, true);
+    extent[0] = Math.min(extent[0], longitude);
+    extent[1] = Math.min(extent[1], latitude);
+    extent[2] = Math.max(extent[2], longitude);
+    extent[3] = Math.max(extent[3], latitude);
+  }
+  return Number.isFinite(extent[0]) ? extent : null;
+}
+
 function validateFrame(frame: number): void {
   if (!Number.isSafeInteger(frame)) throw new Error(`FIRMS timeline frame is not a safe integer (${frame}).`);
 }

@@ -18,3 +18,11 @@ export function perimeterCacheRequest(irwinId: string): Request {
 export function catalogCacheRequest(irwinId: string): Request {
   return new Request(`https://catalog-v2-cache.internal/${irwinId.toLowerCase()}`);
 }
+
+export function situationCacheRequest(irwinId: string): Request {
+  return new Request(`https://situation-cache.internal/${irwinId.toLowerCase()}`);
+}
+
+export function exportCacheRequest(irwinId: string, format: string, hours: number, layer: string): Request {
+  return new Request(`https://export-cache.internal/${irwinId.toLowerCase()}/${format}/${hours}/${layer}`);
+}

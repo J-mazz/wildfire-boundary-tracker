@@ -41,7 +41,7 @@ type FirmsCatalogLayer = CatalogLayerBase & (
 interface PerimeterCatalogLayer extends CatalogLayerBase {
   status: 'ready';
   url: string;
-  contextType: 'incident-perimeter';
+  contextType: 'incident-perimeter' | 'heat-outside-perimeter';
   featureCount: number;
   sourceObservedAt?: string;
 }
@@ -83,6 +83,13 @@ export interface LiveCatalog {
   snapshots: CatalogSnapshot[];
 }
 
+/** Heat cells outside the current perimeter, advertised as an overlay on the live snapshot. */
+export interface OutsideHeatLayerInput {
+  cellCount: number;
+  windowHours: number;
+  newestObservedAt: string | null;
+}
+
 interface CatalogInput {
   irwinId: string;
   incident: Incident;
@@ -90,6 +97,7 @@ interface CatalogInput {
   perimeter: PerimeterResult | null;
   plan: CatalogPlan;
   now: Date;
+  outsideHeat?: OutsideHeatLayerInput | null;
 }
 
 interface FirmsLayerInput {
@@ -162,6 +170,28 @@ function buildPerimeterLayer(
   };
 }
 
+export function outsideHeatLayerUrl(irwinId: string, windowHours: number): string {
+  return `./api/export?fire=irwin:${irwinId}&format=geojson&hours=${windowHours}&layer=outside`;
+}
+
+function buildOutsideHeatLayer(
+  irwinId: string,
+  frameId: string,
+  outside: OutsideHeatLayerInput
+): PerimeterCatalogLayer {
+  return {
+    id: `heat-outside-${frameId}`,
+    label: `Heat outside the perimeter (last ${outside.windowHours} h)`,
+    kind: 'kml',
+    format: 'geojson',
+    status: 'ready',
+    url: outsideHeatLayerUrl(irwinId, outside.windowHours),
+    contextType: 'heat-outside-perimeter',
+    featureCount: outside.cellCount,
+    ...(outside.newestObservedAt ? { sourceObservedAt: outside.newestObservedAt } : {})
+  };
+}
+
 function buildSnapshot(
   input: CatalogInput,
   index: number,
@@ -182,6 +212,9 @@ function buildSnapshot(
     result: input.result
   })];
   if (hasCurrentPerimeter) layers.push(buildPerimeterLayer(input.irwinId, frameId, input.perimeter!));
+  if (hasCurrentPerimeter && input.outsideHeat && input.outsideHeat.cellCount > 0) {
+    layers.push(buildOutsideHeatLayer(input.irwinId, frameId, input.outsideHeat));
+  }
   return {
     snapshot: {
       id: `frame-${frameId}`,
