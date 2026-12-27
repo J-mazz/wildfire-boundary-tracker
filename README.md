@@ -44,8 +44,14 @@ Every rendered layer comes from real observations. Nothing is fabricated.
   Watch shows as a banner over the map.
 - **Growth and freshness:** new 375 m heat cells per day, the age of the newest satellite
   pass, and the age of the perimeter.
-- **Downloads:** KML (ATAK and WinTAK, Avenza Maps, Google Earth, ArcGIS) and GeoJSON with
-  the perimeter, heat areas, and age-colored heat pixels, for offline use on the line.
+- **Downloads:** KMZ and KML (ATAK and WinTAK, Avenza Maps, Google Earth, ArcGIS) and GeoJSON
+  with the perimeter, heat areas, and age-colored heat pixels, for offline use on the line.
+- **Measure:** the ↔ button measures from any tapped point to the perimeter edge, the
+  nearest recent heat, and the nearest heat outside the line (distance and true bearing).
+  It uses data already on the map and reads no device location.
+- **Offline:** once a fire has been opened, its map page, frames, perimeter, and situation
+  summary stay readable without a signal, labeled as an offline copy. Base imagery is not
+  stored, so the map background may be blank offline.
 
 This is not an official incident product. Confirm with the incident's GIS and intel staff.
 

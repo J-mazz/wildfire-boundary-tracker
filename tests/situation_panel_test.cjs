@@ -101,7 +101,7 @@ class FakeElement {
 const ids = [
   'situation', 'fire-weather-banner', 'situation-alerts', 'situation-notes', 'situation-size',
   'situation-perimeter', 'situation-pass', 'situation-heat', 'situation-outside', 'situation-growth',
-  'export-kml-24', 'export-kml-72', 'export-geojson-24'
+  'export-kmz-24', 'export-kmz-72', 'export-kml-24', 'export-geojson-24'
 ];
 const elements = new Map(ids.map((id) => [id, new FakeElement(id)]));
 const document = {
@@ -117,8 +117,9 @@ void (async () => {
     requests.push(url);
     return new Response(JSON.stringify(body()));
   }, () => now);
-  assert.equal(elements.get('export-kml-72').href, `./api/export?fire=${encodeURIComponent(fire)}&format=kml&hours=72`);
-  assert.equal(elements.get('export-kml-24').attributes.get('download'), '');
+  assert.equal(elements.get('export-kmz-72').href, `./api/export?fire=${encodeURIComponent(fire)}&format=kmz&hours=72`);
+  assert.equal(elements.get('export-kml-24').href, `./api/export?fire=${encodeURIComponent(fire)}&format=kml&hours=24`);
+  assert.equal(elements.get('export-kmz-24').attributes.get('download'), '');
 
   await panel.refresh();
   assert.deepEqual(requests, [`./api/situation?fire=${encodeURIComponent(fire)}`]);

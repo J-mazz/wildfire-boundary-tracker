@@ -15,8 +15,9 @@ type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
 
 const MIN_REFRESH_MS = 120_000;
 const EXPORTS = [
+  { id: 'export-kmz-24', format: 'kmz', hours: 24 },
+  { id: 'export-kmz-72', format: 'kmz', hours: 72 },
   { id: 'export-kml-24', format: 'kml', hours: 24 },
-  { id: 'export-kml-72', format: 'kml', hours: 72 },
   { id: 'export-geojson-24', format: 'geojson', hours: 24 }
 ] as const;
 

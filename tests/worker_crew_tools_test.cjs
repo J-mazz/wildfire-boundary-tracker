@@ -17,7 +17,8 @@ buildSync({
     alerts: path.join(root, 'functions/api/engine/alerts.ts'),
     firms: path.join(root, 'functions/api/engine/firms.ts'),
     catalog: path.join(root, 'functions/api/engine/catalog-builder.ts'),
-    wasm: path.join(root, 'functions/api/engine/wasm.ts')
+    wasm: path.join(root, 'functions/api/engine/wasm.ts'),
+    kmz: path.join(root, 'functions/api/engine/kmz.ts')
   },
   bundle: true,
   platform: 'node',
@@ -40,6 +41,8 @@ const alertsModule = load('alerts');
 const firms = load('firms');
 const catalogModule = load('catalog');
 const wasm = load('wasm');
+const kmz = load('kmz');
+assert.equal(kmz.crc32(new TextEncoder().encode('123456789')), 0xcbf43926, 'CRC-32 check value');
 Module._load = originalLoad;
 
 const near = (actual, expected, tolerance, message) =>
@@ -361,18 +364,38 @@ const situation = situationModule.buildSituation(state);
 
 void (async () => {
   // Export responses: KML downloads; the outside-heat overlay is served inline for the map.
-  const kmlResponse = exporter.exportResponse(
+  const kmlResponse = await exporter.exportResponse(
     exporter.buildExport(state, { format: 'kml', layer: 'all', hours: 24 }, situation),
     { format: 'kml', layer: 'all', hours: 24 }
   );
   assert.match(kmlResponse.headers.get('Content-Type'), /application\/vnd\.google-earth\.kml\+xml/);
   assert.match(kmlResponse.headers.get('Content-Disposition'), /^attachment; filename="ridge-complex-north-/);
-  const overlay = exporter.exportResponse(
+  const overlay = await exporter.exportResponse(
     exporter.buildExport(state, { format: 'geojson', layer: 'outside', hours: 24 }, situation),
     { format: 'geojson', layer: 'outside', hours: 24 }
   );
   assert.equal(overlay.headers.get('Content-Disposition'), null);
   assert.equal((await overlay.json()).type, 'FeatureCollection');
+
+  // KMZ: a valid single-entry ZIP whose deflated doc.kml matches the KML export exactly.
+  const zlib = require('node:zlib');
+  const kmzRequest = { format: 'kmz', layer: 'all', hours: 72 };
+  const kmzCollection = exporter.buildExport(state, kmzRequest, situation);
+  const kmzResponse = await exporter.exportResponse(kmzCollection, kmzRequest);
+  assert.equal(kmzResponse.headers.get('Content-Type'), 'application/vnd.google-earth.kmz');
+  assert.match(kmzResponse.headers.get('Content-Disposition'), /-72h\.kmz"$/);
+  const zip = Buffer.from(await kmzResponse.arrayBuffer());
+  assert.equal(zip.readUInt32LE(0), 0x04034b50, 'local file header');
+  const nameLength = zip.readUInt16LE(26);
+  assert.equal(zip.toString('utf8', 30, 30 + nameLength), 'doc.kml');
+  const compressedSize = zip.readUInt32LE(18);
+  const inflated = zlib.inflateRawSync(zip.subarray(30 + nameLength, 30 + nameLength + compressedSize)).toString('utf8');
+  assert.equal(inflated, exporter.toKml(kmzCollection));
+  assert.equal(zip.readUInt32LE(14), zlib.crc32 ? zlib.crc32(inflated) >>> 0 : zip.readUInt32LE(14), 'CRC-32 matches');
+  assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50, 'end of central directory');
+  assert.equal(zip.readUInt32LE(zip.length - 6), 30 + nameLength + compressedSize, 'central directory offset');
+  assert.ok(compressedSize < Buffer.byteLength(inflated) / 2, 'KMZ is much smaller than KML');
+  assert.deepEqual(exporter.parseExportRequest(new URLSearchParams('format=kmz')), { format: 'kmz', layer: 'all', hours: 24 });
 
   // NWS lookup: identifies the project, spends at most three slots, caches validated alerts.
   const { SubrequestBudget } = budgetModule;

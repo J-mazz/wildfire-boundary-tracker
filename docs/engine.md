@@ -65,11 +65,12 @@ operation so mutable linear memory never crosses requests.
   heat cells per UTC day, active NWS alerts at the origin (api.weather.gov, no key), and
   plain-language caveats. Prewarmed by every catalog build. Edge-cached 5 minutes.
 
-- `GET /api/export?fire=irwin:<id>&format=kml|geojson&hours=1-168&layer=all|outside`
+- `GET /api/export?fire=irwin:<id>&format=kml|kmz|geojson&hours=1-168&layer=all|outside`
   Field download. `layer=all` returns the incident point, the WFIGS perimeter, smooth heat
   areas for the last 24 hours banded by FRP, and every VIIRS detection in the window tagged
   with age class and an outside-the-line flag. KML draws detections as 375 m pixel squares
-  in age-classed folders. `layer=outside` returns only the outside-the-line cells; the live
+  in age-classed folders; KMZ is the same document deflated into a one-entry ZIP
+  (`engine/kmz.ts`, platform CompressionStream). `layer=outside` returns only the outside-the-line cells; the live
   catalog snapshot advertises it as a `heat-outside-perimeter` overlay. Edge-cached 5
   minutes.
 

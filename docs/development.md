@@ -218,3 +218,12 @@ uv run python tools/build_geosplat.py \
 The flags, defaults, traceback/exit behavior, `GSP1` layout, metadata keys, and deterministic
 tile traversal are characterized by `npm run test:python`. No Python service or inference
 fallback exists.
+
+## Offline worker
+
+`src/ts/offline/serviceWorker.ts` builds to `dist/sw.js` and is registered by both the map and
+the landing page. `offlinePolicy.ts` decides what it keeps: the two pages and their bundles,
+and the incident list, frame, perimeter, situation, and outside-heat reads, network first
+with a saved fallback marked `X-Offline-Copy: 1`. The catalog is deliberately left to
+`CatalogClient`, which keeps its own last good copy and labels it stale. Bump
+`OFFLINE_CACHE_VERSION` when the cached shapes change; old caches are deleted on activate.

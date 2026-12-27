@@ -6,9 +6,9 @@ import { parseFireParam } from './engine/validation';
 import { waitUntil, withApiErrors } from './_http';
 
 /**
- * GET /api/export?fire=irwin:<id>&format=kml|geojson&hours=1-168&layer=all|outside
+ * GET /api/export?fire=irwin:<id>&format=kml|kmz|geojson&hours=1-168&layer=all|outside
  * Field download: the current WFIGS perimeter plus VIIRS heat colored by age and flagged when
- * outside the line. KML opens in ATAK/WinTAK, Avenza Maps, Google Earth and ArcGIS.
+ * outside the line. KML and KMZ open in ATAK/WinTAK, Avenza Maps, Google Earth and ArcGIS.
  */
 export const onRequestGet = withApiErrors<Env>(async (context) => {
   const params = new URL(context.request.url).searchParams;
@@ -16,7 +16,7 @@ export const onRequestGet = withApiErrors<Env>(async (context) => {
   const request = parseExportRequest(params);
   if (!irwinId || !request) {
     return Response.json(
-      { error: 'Pass ?fire=irwin:<IrwinID>&format=kml|geojson&hours=<1-168>&layer=all|outside.' },
+      { error: 'Pass ?fire=irwin:<IrwinID>&format=kml|kmz|geojson&hours=<1-168>&layer=all|outside.' },
       { status: 400 }
     );
   }
@@ -39,7 +39,7 @@ export const onRequestGet = withApiErrors<Env>(async (context) => {
     );
   }
 
-  const response = exportResponse(buildExport(state, request, buildSituation(state)), request);
+  const response = await exportResponse(buildExport(state, request, buildSituation(state)), request);
   defer(cache.put(cacheKey, response.clone()), 'export_cache_put');
   logBudget('export', budget);
   return response;

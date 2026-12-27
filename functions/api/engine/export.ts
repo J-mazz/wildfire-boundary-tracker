@@ -4,8 +4,9 @@ import type { FireState } from './fire-state';
 import { KM_PER_DEGREE_LATITUDE } from '../../../src/ts/shared/geometry';
 import { HEAT_CELL_METERS, heatCellKeyer, outsideHeat, type OutsideHeat, type Situation } from './situation';
 import { HEAT_BANDS, buildHeatAreas } from '../../../src/ts/shared/heatAreas';
+import { kmzOf } from './kmz';
 
-export const EXPORT_FORMATS = ['kml', 'geojson'] as const;
+export const EXPORT_FORMATS = ['kml', 'kmz', 'geojson'] as const;
 export const EXPORT_LAYERS = ['all', 'outside'] as const;
 export type ExportFormat = typeof EXPORT_FORMATS[number];
 export type ExportLayer = typeof EXPORT_LAYERS[number];
@@ -327,9 +328,10 @@ export function exportFilename(name: string, generatedAt: string, request: Expor
   return `${slug}-${stamp}z-${request.hours}h${suffix}.${request.format}`;
 }
 
-export function exportResponse(collection: ExportCollection, request: ExportRequest): Response {
+/** KML and KMZ always download; GeoJSON downloads unless it is the map's outside-heat overlay. */
+export async function exportResponse(collection: ExportCollection, request: ExportRequest): Promise<Response> {
   const headers = new Headers({ 'Cache-Control': `public, max-age=${EXPORT_CACHE_SECONDS}` });
-  const download = request.format === 'kml' || request.layer === 'all';
+  const download = request.format !== 'geojson' || request.layer === 'all';
   if (download) {
     const filename = exportFilename(String(collection.properties.name), String(collection.properties.generatedAt), request);
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
@@ -337,6 +339,11 @@ export function exportResponse(collection: ExportCollection, request: ExportRequ
   if (request.format === 'kml') {
     headers.set('Content-Type', 'application/vnd.google-earth.kml+xml; charset=utf-8');
     return new Response(toKml(collection), { headers });
+  }
+  if (request.format === 'kmz') {
+    headers.set('Content-Type', 'application/vnd.google-earth.kmz');
+    const generated = new Date(String(collection.properties.generatedAt));
+    return new Response(await kmzOf(toKml(collection), Number.isFinite(generated.getTime()) ? generated : new Date()), { headers });
   }
   headers.set('Content-Type', 'application/geo+json; charset=utf-8');
   return new Response(JSON.stringify(collection), { headers });

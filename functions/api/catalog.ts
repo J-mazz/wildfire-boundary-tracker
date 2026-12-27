@@ -51,10 +51,10 @@ export const onRequestGet = withApiErrors<Env>(async (context) => {
   defer(cache.put(situationCacheRequest(irwinId), situationResponse(situation)), 'situation_cache_put');
   if (outside && outside.cellCount > 0) {
     defer(
-      cache.put(
+      exportResponse(buildExport(state, OUTSIDE_LAYER, situation), OUTSIDE_LAYER).then((response) => cache.put(
         exportCacheRequest(irwinId, OUTSIDE_LAYER.format, OUTSIDE_LAYER.hours, OUTSIDE_LAYER.layer),
-        exportResponse(buildExport(state, OUTSIDE_LAYER, situation), OUTSIDE_LAYER)
-      ),
+        response
+      )),
       'outside_heat_cache_put'
     );
   }
