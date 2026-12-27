@@ -2,6 +2,7 @@ import { MapController } from '../core/MapController';
 import { TimelineController } from '../core/TimelineController';
 import { CatalogClient } from '../network/CatalogClient';
 import { SituationPanel } from '../situation/SituationPanel';
+import { measureLinesText, type MeasureResult } from '../measure/measure';
 import type { FireBootstrap, Snapshot, SnapshotCatalog } from '../types';
 import { CatalogSelectionState } from './CatalogSelectionState';
 import { PlaybackState } from './PlaybackState';
@@ -80,6 +81,10 @@ export class AppCoordinator {
   private readonly sourceElement = requiredElement<HTMLElement>('spec-source');
   private readonly errorElement = requiredElement<HTMLElement>('error-message');
   private readonly situation: SituationPanel | null;
+  private readonly measureButton = requiredElement<HTMLButtonElement>('measure-button');
+  private readonly measurePanel = requiredElement<HTMLElement>('measure-panel');
+  private readonly measureHint = requiredElement<HTMLElement>('measure-hint');
+  private readonly measureLines = requiredElement<HTMLUListElement>('measure-lines');
   private playbackTimer: number | null = null;
   private terrainBusy = false;
 
@@ -110,6 +115,9 @@ export class AppCoordinator {
     if (bootstrap) this.applyBranding(bootstrap.title, bootstrap.tagline);
     this.menuButton.addEventListener('click', () => this.setMenuOpen(Boolean(this.specificationsPanel.hidden)));
     this.terrainButton.addEventListener('click', () => this.toggleTerrain());
+    this.measureButton.addEventListener('click', () => this.setMeasureMode(this.measureButton.getAttribute('aria-pressed') !== 'true'));
+    requiredElement<HTMLButtonElement>('measure-clear').addEventListener('click', () => this.mapController.clearMeasure());
+    this.mapController.onMeasure((result) => this.renderMeasure(result));
     document.addEventListener('keydown', (event) => this.handleKeyDown(event));
     document.addEventListener('pointerdown', (event) => this.handlePointerDown(event));
   }
@@ -134,7 +142,24 @@ export class AppCoordinator {
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') this.setMenuOpen(false);
+    if (event.key !== 'Escape') return;
+    this.setMenuOpen(false);
+    this.setMeasureMode(false);
+  }
+
+  private setMeasureMode(enabled: boolean): void {
+    this.measureButton.setAttribute('aria-pressed', String(enabled));
+    this.measurePanel.hidden = !enabled;
+    this.mapController.setMeasureMode(enabled);
+  }
+
+  private renderMeasure(result: MeasureResult | null): void {
+    this.measureHint.hidden = result !== null;
+    this.measureLines.replaceChildren(...(result ? measureLinesText(result) : []).map((line) => {
+      const item = document.createElement('li');
+      item.textContent = line;
+      return item;
+    }));
   }
 
   private handlePointerDown(event: PointerEvent): void {

@@ -1,7 +1,7 @@
 import { observedAtOf } from './calculations';
 import type { Detection } from './domain';
 import type { FireState } from './fire-state';
-import { KM_PER_DEGREE_LATITUDE } from './geometry';
+import { KM_PER_DEGREE_LATITUDE } from '../../../src/ts/shared/geometry';
 import { HEAT_CELL_METERS, heatCellKeyer, outsideHeat, type OutsideHeat, type Situation } from './situation';
 import { HEAT_BANDS, buildHeatAreas } from '../../../src/ts/shared/heatAreas';
 

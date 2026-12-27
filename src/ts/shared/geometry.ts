@@ -1,4 +1,8 @@
-import type { Bounds } from './domain';
+/**
+ * Small WGS84 helpers shared by the Pages Functions (situation, export, search area) and
+ * the browser (tap-to-measure). No DOM or Workers APIs.
+ */
+export type Bounds = [west: number, south: number, east: number, north: number];
 
 /** One polygon as WGS84 rings: the first ring is the outer edge, the rest are holes. */
 export type Ring = ReadonlyArray<readonly [number, number]>;
@@ -143,47 +147,102 @@ function projector(latitude: number): (longitude: number, latitudeValue: number)
   return (longitude, latitudeValue) => [longitude * kmPerLongitude, latitudeValue * KM_PER_DEGREE_LATITUDE];
 }
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+interface SegmentHit {
+  distance: number;
+  x: number;
+  y: number;
+}
+
+function segmentNearest(px: number, py: number, ax: number, ay: number, bx: number, by: number): SegmentHit {
   const dx = bx - ax;
   const dy = by - ay;
   const lengthSquared = dx * dx + dy * dy;
   const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  const x = ax + t * dx;
+  const y = ay + t * dy;
+  return { distance: Math.hypot(px - x, py - y), x, y };
 }
 
-function ringDistanceKm(ring: Ring, point: [number, number], project: ReturnType<typeof projector>, stride: number): number {
-  let best = Infinity;
+function ringNearest(
+  ring: Ring,
+  point: [number, number],
+  project: ReturnType<typeof projector>,
+  stride: number,
+  best: SegmentHit
+): SegmentHit {
   let previous = project(ring[0]![0], ring[0]![1]);
+  let nearest = best;
   for (let index = stride; index < ring.length + stride; index += stride) {
     const vertex = ring[Math.min(index, ring.length - 1)]!;
     const current = project(vertex[0], vertex[1]);
-    best = Math.min(best, segmentDistance(point[0], point[1], previous[0], previous[1], current[0], current[1]));
+    const hit = segmentNearest(point[0], point[1], previous[0], previous[1], current[0], current[1]);
+    if (hit.distance < nearest.distance) nearest = hit;
     previous = current;
   }
-  return best;
+  return nearest;
+}
+
+export interface EdgeHit {
+  distanceKm: number;
+  /** Closest point on any edge, as [longitude, latitude]. */
+  position: [number, number];
 }
 
 /**
- * Shortest distance from a point to any polygon edge, in kilometres. `stride` skips vertices
- * on very detailed perimeters so CPU stays bounded; the result is then a slight overestimate.
+ * Closest point on any polygon edge. `stride` thins dense rings so CPU stays bounded;
+ * coarse rings are never thinned, since skipping their corners would cut across them.
  */
+export function nearestOnEdges(
+  polygons: readonly Polygon[],
+  longitude: number,
+  latitude: number,
+  stride = 1
+): EdgeHit | null {
+  const project = projector(latitude);
+  const point = project(longitude, latitude);
+  let best: SegmentHit = { distance: Infinity, x: 0, y: 0 };
+  for (const polygon of polygons) {
+    for (const ring of polygon) {
+      const ringStride = ring.length >= stride * MIN_VERTICES_PER_STRIDE ? stride : 1;
+      best = ringNearest(ring, point, project, ringStride, best);
+    }
+  }
+  if (!Number.isFinite(best.distance)) return null;
+  const kmPerLongitude = KM_PER_DEGREE_LATITUDE * Math.cos(latitude * Math.PI / 180);
+  return { distanceKm: best.distance, position: [best.x / kmPerLongitude, best.y / KM_PER_DEGREE_LATITUDE] };
+}
+
+/** Shortest distance from a point to any polygon edge, in kilometres (Infinity with no edges). */
 export function distanceToEdgesKm(
   polygons: readonly Polygon[],
   longitude: number,
   latitude: number,
   stride = 1
 ): number {
-  const project = projector(latitude);
-  const point = project(longitude, latitude);
-  let best = Infinity;
-  for (const polygon of polygons) {
-    for (const ring of polygon) {
-      // Only dense rings are thinned; skipping corners of a coarse ring would cut across it.
-      const ringStride = ring.length >= stride * MIN_VERTICES_PER_STRIDE ? stride : 1;
-      best = Math.min(best, ringDistanceKm(ring, point, project, ringStride));
-    }
-  }
-  return best;
+  return nearestOnEdges(polygons, longitude, latitude, stride)?.distanceKm ?? Infinity;
+}
+
+/** Great-circle distance in kilometres. */
+export function haversineKm(from: readonly [number, number], to: readonly [number, number]): number {
+  const radians = Math.PI / 180;
+  const dLat = (to[1] - from[1]) * radians;
+  const dLon = (to[0] - from[0]) * radians;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(from[1] * radians) * Math.cos(to[1] * radians) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** Initial true bearing from `from` to `to`, 0 to 359 degrees. */
+export function bearingDegrees(from: readonly [number, number], to: readonly [number, number]): number {
+  const radians = Math.PI / 180;
+  const y = Math.sin((to[0] - from[0]) * radians) * Math.cos(to[1] * radians);
+  const x = Math.cos(from[1] * radians) * Math.sin(to[1] * radians)
+    - Math.sin(from[1] * radians) * Math.cos(to[1] * radians) * Math.cos((to[0] - from[0]) * radians);
+  return Math.round((Math.atan2(y, x) / radians + 360) % 360) % 360;
+}
+
+export function compassOf(degrees: number): Compass {
+  return COMPASS[Math.round(degrees / 45) % 8]!;
 }
 
 export function vertexCount(polygons: readonly Polygon[]): number {

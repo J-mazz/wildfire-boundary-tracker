@@ -11,7 +11,7 @@ import {
   vertexCount,
   type Compass,
   type Polygon
-} from './geometry';
+} from '../../../src/ts/shared/geometry';
 
 /** VIIRS I-band pixel size at nadir. Detections are pixel centres, not mapped edges. */
 export const HEAT_CELL_METERS = 375;

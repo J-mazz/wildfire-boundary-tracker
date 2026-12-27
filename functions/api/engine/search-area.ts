@@ -1,6 +1,6 @@
 import { seedFootprint } from './calculations';
 import type { Bounds, EdgeSide, Incident } from './domain';
-import { clampSpan, padBoundsKm, polygonsBounds, unionBounds, type Polygon } from './geometry';
+import { clampSpan, padBoundsKm, polygonsBounds, unionBounds, type Polygon } from '../../../src/ts/shared/geometry';
 
 /** Matches the WASM footprint span cap so the FIRMS request never exceeds what the engine keeps. */
 export const MAX_SEARCH_SPAN_DEGREES = 4;

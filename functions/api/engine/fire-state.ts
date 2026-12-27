@@ -5,7 +5,7 @@ import { perimeterCacheRequest } from './cache';
 import { createCatalogPlan, type CatalogPlan } from './catalog-builder';
 import type { Defer, DetectionResult, Incident, PerimeterResult } from './domain';
 import { fetchDetections } from './firms';
-import { collectionPolygons, type Polygon } from './geometry';
+import { collectionPolygons, type Polygon } from '../../../src/ts/shared/geometry';
 import { fetchCurrentPerimeter, fetchIncident, perimeterFromValue } from './nifc';
 import { perimeterResponse } from './responses';
 import { seedSearchArea } from './search-area';

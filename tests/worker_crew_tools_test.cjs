@@ -10,7 +10,7 @@ const outdir = path.join(root, 'build', 'tests', 'worker-crew-tools');
 buildSync({
   entryPoints: {
     budget: path.join(root, 'functions/api/engine/budget.ts'),
-    geometry: path.join(root, 'functions/api/engine/geometry.ts'),
+    geometry: path.join(root, 'src/ts/shared/geometry.ts'),
     searchArea: path.join(root, 'functions/api/engine/search-area.ts'),
     situation: path.join(root, 'functions/api/engine/situation.ts'),
     exporter: path.join(root, 'functions/api/engine/export.ts'),

@@ -16,6 +16,10 @@ export const SOURCE_FIRMS = 'viirs-trail';
 export const SOURCE_HEAT_AREAS = 'viirs-heat-areas';
 export const LAYER_HEAT_AREA_FILL = 'viirs-heat-area-fill';
 export const LAYER_HEAT_AREA_LINE = 'viirs-heat-area-outline';
+/** Tap-to-measure overlay: the tapped point and lines to its nearest targets. */
+export const SOURCE_MEASURE = 'measure';
+export const LAYER_MEASURE_LINES = 'measure-lines';
+export const LAYER_MEASURE_POINT = 'measure-point';
 export const SOURCE_SENTINEL = 'sentinel-acquisition';
 export const LAYER_SAM_FILL = 'sam-body-fill';
 export const LAYER_SAM_LINE = 'sam-body-outline';
@@ -59,7 +63,9 @@ export const ORDERED_OVERLAY_LAYER_IDS = [
   'operational-line',
   'operational-points',
   LAYER_HEAT_OUTSIDE,
-  'event-area-outline'
+  'event-area-outline',
+  LAYER_MEASURE_LINES,
+  LAYER_MEASURE_POINT
 ] as const;
 export const RASTER_ASSERTION_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
@@ -99,7 +105,8 @@ export function persistentSources(): ReadonlyArray<[string, GeoJSONSourceSpecifi
       attribution: '© OpenStreetMap contributors'
     }],
     [SOURCE_FIRMS, { type: 'geojson', data: EMPTY_COLLECTION }],
-    [SOURCE_HEAT_AREAS, { type: 'geojson', data: EMPTY_COLLECTION }]
+    [SOURCE_HEAT_AREAS, { type: 'geojson', data: EMPTY_COLLECTION }],
+    [SOURCE_MEASURE, { type: 'geojson', data: EMPTY_COLLECTION }]
   ];
 }
 
@@ -246,6 +253,30 @@ export function persistentLayers(): LayerSpecification[] {
         'circle-radius': 4,
         'circle-stroke-color': '#fff',
         'circle-stroke-width': 1
+      }
+    },
+    {
+      id: LAYER_MEASURE_LINES,
+      type: 'line',
+      source: SOURCE_MEASURE,
+      filter: ['==', ['geometry-type'], 'LineString'],
+      layout: { 'line-cap': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'kind'], 'perimeter', '#fbbf24', 'nearestOutsideHeat', '#ff2bd6', '#ffffff'],
+        'line-width': 2,
+        'line-dasharray': [2, 2]
+      }
+    },
+    {
+      id: LAYER_MEASURE_POINT,
+      type: 'circle',
+      source: SOURCE_MEASURE,
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-color': '#38bdf8',
+        'circle-radius': 6,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2
       }
     },
     {

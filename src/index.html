@@ -15,6 +15,14 @@
           aria-expanded="false" aria-controls="specifications-panel" data-state="loading">⋮</button>
   <button id="terrain-button" class="menu-toggle terrain-toggle" type="button"
           aria-label="Toggle 3D terrain view" aria-pressed="false">3D</button>
+  <button id="measure-button" class="menu-toggle measure-toggle" type="button"
+          aria-label="Measure distance from a tapped point" aria-pressed="false" aria-controls="measure-panel">↔</button>
+
+  <section id="measure-panel" class="measure" aria-live="polite" aria-label="Distance measurement" hidden>
+    <p id="measure-hint" class="measure__hint">Tap the map to measure from that point. Nothing is stored.</p>
+    <ul id="measure-lines" class="measure__lines"></ul>
+    <button id="measure-clear" class="measure__clear" type="button">Clear</button>
+  </section>
 
   <section id="specifications-panel" class="specifications" aria-labelledby="spec-title" hidden>
     <div class="specifications__heading">

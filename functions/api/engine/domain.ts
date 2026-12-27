@@ -1,3 +1,5 @@
+import type { Bounds } from '../../../src/ts/shared/geometry';
+
 export const CADENCE_HOURS = 3;
 export const MAX_HISTORY_DAYS = 10;
 export const FRAME_CACHE_SECONDS = 1800;
@@ -5,7 +7,7 @@ export const PERIMETER_CACHE_SECONDS = 300;
 export const CATALOG_CACHE_SECONDS = 300;
 export const PERSISTENCE_HOURS = 168;
 
-export type Bounds = [west: number, south: number, east: number, north: number];
+export type { Bounds };
 
 export interface Incident {
   irwinId: string;

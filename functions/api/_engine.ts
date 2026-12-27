@@ -11,6 +11,6 @@ export * from './engine/alerts';
 export * from './engine/budget';
 export * from './engine/export';
 export * from './engine/fire-state';
-export * from './engine/geometry';
+export * from '../../src/ts/shared/geometry';
 export * from './engine/search-area';
 export * from './engine/situation';
