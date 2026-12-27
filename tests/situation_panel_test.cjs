@@ -151,6 +151,15 @@ void (async () => {
   assert.equal(elements.get('fire-weather-banner').hidden, true);
   assert.equal(elements.get('situation-alerts').children[0].textContent, 'No active NWS alerts at the origin');
 
+  const offline = new SituationPanel(fire, document, async () => new Response(JSON.stringify(body()), {
+    headers: { 'X-Offline-Copy': '1' }
+  }), () => now);
+  await offline.refresh(true);
+  assert.equal(
+    elements.get('situation-notes').children[0].textContent,
+    'Offline copy from 2026-07-25 12:00 UTC. Reconnect for current data.'
+  );
+
   console.log('Situation panel validation, text, and rendering passed.');
 })().catch((error) => {
   console.error(error);

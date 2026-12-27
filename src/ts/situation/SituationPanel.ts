@@ -80,7 +80,11 @@ export class SituationPanel {
     try {
       const response = await this.fetcher(url, { cache: 'no-cache' });
       if (!response.ok) throw new Error(`Situation request returned ${response.status}`);
-      this.render(parseSituation(await response.json()));
+      const view = parseSituation(await response.json());
+      if (response.headers.get('X-Offline-Copy') === '1') {
+        view.notes.unshift(`Offline copy from ${view.generatedAt.slice(0, 16).replace('T', ' ')} UTC. Reconnect for current data.`);
+      }
+      this.render(view);
     } catch (error) {
       this.text('situation-outside', 'Situation summary unavailable right now');
       console.warn('Situation refresh failed.', error);

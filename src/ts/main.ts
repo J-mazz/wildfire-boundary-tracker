@@ -26,3 +26,10 @@ function readBootstrap(): FireBootstrap | null {
 
 const fire = fireParam();
 new AppCoordinator(catalogUrl(fire), readBootstrap(), fire).start();
+
+/** Keeps the map page and the last fire's data readable without a signal. Best effort. */
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('./sw.js').catch((error: unknown) => {
+    console.warn('Offline support is unavailable.', error);
+  });
+}
