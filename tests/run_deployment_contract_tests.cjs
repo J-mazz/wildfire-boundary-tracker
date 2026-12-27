@@ -136,7 +136,8 @@ assert.match(catalogBuilder, /status: hasData \|\| hasCurrentPerimeter \? 'ready
 assert.match(catalogBuilder, /if \(!hasData\)[\s\S]*status: 'unavailable'/, 'layer status contract drifted');
 assert.match(wasmAdapter, /firmsEngineModule/, 'TypeScript middleware must invoke C++ WASM');
 assert.doesNotMatch(workerEngineSources, /split\('\n'\)|parseCsv/, 'FIRMS CSV parsing leaked back into TypeScript');
-assert.match(firmsOrchestration, /await Promise\.all\(FIRMS_SOURCES\.flatMap/, 'FIRMS fetch lanes must run concurrently');
+assert.match(firmsOrchestration, /await Promise\.all\(lanes\.map\(\(lane\) => fetchLane/, 'FIRMS fetch lanes must run concurrently');
+assert.match(firmsOrchestration, /reserveLanes\(lanes, budget/, 'FIRMS lanes must reserve subrequest budget before fetching');
 assert.match(httpMiddleware, /withApiErrors/, 'Pages Functions must share a sanitized error boundary');
 assert.match(httpMiddleware, /UPSTREAM_TIMEOUT_MS/, 'upstream requests must have a bounded lifetime');
 assert.ok(firmsOrchestration.indexOf('await ingestResponse') < firmsOrchestration.indexOf('defer(cache.put'), 'FIRMS payload must parse before entering cache');
@@ -148,7 +149,7 @@ assert.match(catalogBuilder, /Current WFIGS incident perimeter/, 'live catalog m
 assert.match(catalogBuilder, /index === input\.plan\.frameTimes\.length - 1/, 'a current perimeter must not masquerade as historical progression');
 assert.match(perimeterFunction, /fetchCurrentPerimeter/, 'perimeter endpoint must use the validated engine helper');
 assert.doesNotMatch(incidentsFunction, /IncidentSize > 0/, 'new zero-size incidents must remain discoverable');
-for (const endpoint of ['_engine', 'catalog', 'firms', 'incidents', 'perimeter']) {
+for (const endpoint of ['_engine', 'catalog', 'export', 'firms', 'incidents', 'perimeter', 'situation']) {
   assert.ok(exists(`functions/api/${endpoint}.ts`), `${endpoint} Pages Function must be TypeScript`);
   assert.ok(!exists(`functions/api/${endpoint}.js`), `${endpoint} legacy JavaScript Function remains`);
 }

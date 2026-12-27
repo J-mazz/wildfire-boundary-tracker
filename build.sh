@@ -37,6 +37,9 @@ if [[ "${SOURCE_MAPS:-1}" == "1" ]]; then
 fi
 npx esbuild src/ts/landing/main.ts "${landing_args[@]}"
 
+echo "Bundling offline service worker..."
+npx esbuild src/ts/offline/serviceWorker.ts --bundle --format=iife --platform=browser --target=es2022 --minify --outfile=dist/sw.js
+
 cp src/index.html dist/map.html
 cp -R public/. dist/
 cp public/fires.html dist/index.html

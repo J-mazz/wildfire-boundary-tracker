@@ -54,6 +54,24 @@ button, select, input { font: inherit; }
 .terrain-toggle::after { content: none; }
 .terrain-toggle[aria-pressed="true"] { border-color: rgba(94, 226, 160, 0.55); color: var(--ready); background: rgba(94, 226, 160, 0.12); }
 
+.measure-toggle { left: 124px; font-size: 1rem; }
+.measure-toggle::after { content: none; }
+.measure-toggle[aria-pressed="true"] { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; background: rgba(56, 189, 248, 0.12); }
+
+.measure {
+  position: fixed; z-index: 11; left: 20px; bottom: 92px; width: min(390px, calc(100vw - 40px));
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--glass-strong); box-shadow: 0 16px 48px rgba(0,0,0,0.35); backdrop-filter: blur(18px);
+}
+.measure[hidden] { display: none; }
+.measure__hint { margin: 0; color: var(--muted); font-size: 0.72rem; }
+.measure__lines { margin: 6px 0 0; padding-left: 18px; font-size: 0.78rem; line-height: 1.45; }
+.measure__lines:empty { display: none; }
+.measure__clear {
+  margin-top: 8px; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(255,255,255,0.07); color: var(--ink); cursor: pointer; font-size: 0.74rem;
+}
+
 .specifications {
   position: fixed;
   z-index: 10;
@@ -120,9 +138,50 @@ dd { overflow: hidden; margin: 0; font-size: 0.78rem; text-overflow: ellipsis; w
 .maplibregl-ctrl-group { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--glass-strong); }
 .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
 
+.situation { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.situation[hidden] { display: none; }
+.situation__title { margin: 0; font-size: 0.95rem; }
+.situation__subtitle { margin: 14px 0 6px; color: var(--muted); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.situation .spec-grid { margin: 12px 0 4px; }
+.situation dd { white-space: normal; }
+.situation__outside[data-alert="true"] { color: #f9a8d4; font-weight: 700; }
+.situation__list { margin: 0; padding-left: 18px; font-size: 0.76rem; line-height: 1.45; }
+.situation__notes { margin-top: 12px; color: var(--muted); font-size: 0.68rem; }
+.situation__exports { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.situation__export {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.07);
+  color: var(--ink); font-size: 0.74rem; text-decoration: none;
+}
+.situation__export:hover { border-color: rgba(255,255,255,0.35); }
+
+.situation__legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; font-size: 0.7rem; color: var(--muted); }
+.situation__legend li { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); }
+.swatch--0 { background: #9ca3af; }
+.swatch--1 { background: #b91c1c; }
+.swatch--2 { background: #ea580c; }
+.swatch--3 { background: #f59e0b; }
+.swatch--4 { background: #fde047; }
+.swatch--outside { background: transparent; border: 2px solid #ff2bd6; border-radius: 50%; }
+
+.fire-weather-banner {
+  position: fixed; z-index: 12; top: 20px; left: 50%; transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 200px)); margin: 0; padding: 9px 16px;
+  border: 1px solid rgba(251, 113, 133, 0.7); border-radius: 999px;
+  background: rgba(127, 29, 29, 0.92); color: #fff1f2;
+  font-size: 0.8rem; font-weight: 700; text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+.fire-weather-banner[hidden] { display: none; }
+.fire-weather-banner[data-level="watch"] { border-color: rgba(251, 191, 36, 0.7); background: rgba(120, 53, 15, 0.92); }
+
 @media (max-width: 640px) {
+  .fire-weather-banner { top: 58px; left: 10px; right: 10px; max-width: none; transform: none; border-radius: 14px; }
   .menu-toggle { top: 10px; left: 10px; }
   .terrain-toggle { left: 62px; }
+  .measure-toggle { left: 114px; }
+  .measure { left: 10px; bottom: 76px; width: calc(100vw - 20px); }
   .specifications { top: 60px; left: 10px; width: calc(100vw - 20px); padding: 14px; }
   .timeline { right: 10px; bottom: 10px; left: 10px; grid-template-columns: auto 1fr auto; gap: 9px; }
   .timeline__speed { display: none; }

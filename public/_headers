@@ -17,5 +17,8 @@
 /client.css
   Cache-Control: public, max-age=0, must-revalidate
 
+/sw.js
+  Cache-Control: no-cache
+
 /wasm/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

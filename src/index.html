@@ -15,6 +15,14 @@
           aria-expanded="false" aria-controls="specifications-panel" data-state="loading">⋮</button>
   <button id="terrain-button" class="menu-toggle terrain-toggle" type="button"
           aria-label="Toggle 3D terrain view" aria-pressed="false">3D</button>
+  <button id="measure-button" class="menu-toggle measure-toggle" type="button"
+          aria-label="Measure distance from a tapped point" aria-pressed="false" aria-controls="measure-panel">↔</button>
+
+  <section id="measure-panel" class="measure" aria-live="polite" aria-label="Distance measurement" hidden>
+    <p id="measure-hint" class="measure__hint">Tap the map to measure from that point. Nothing is stored.</p>
+    <ul id="measure-lines" class="measure__lines"></ul>
+    <button id="measure-clear" class="measure__clear" type="button">Clear</button>
+  </section>
 
   <section id="specifications-panel" class="specifications" aria-labelledby="spec-title" hidden>
     <div class="specifications__heading">
@@ -33,8 +41,41 @@
       <div class="spec-grid__wide"><dt>Data cadence</dt><dd id="spec-source">FIRMS 3h · Sentinel acquisition-driven</dd></div>
     </dl>
 
+    <section id="situation" class="situation" aria-labelledby="situation-title" hidden>
+      <h2 id="situation-title" class="situation__title">Situation</h2>
+      <dl class="spec-grid">
+        <div><dt>Reported size</dt><dd id="situation-size">—</dd></div>
+        <div><dt>Perimeter</dt><dd id="situation-perimeter">—</dd></div>
+        <div><dt>Newest satellite pass</dt><dd id="situation-pass">—</dd></div>
+        <div><dt>Heat, last 24 h</dt><dd id="situation-heat">—</dd></div>
+        <div class="spec-grid__wide"><dt>Heat outside the perimeter</dt><dd id="situation-outside" class="situation__outside">—</dd></div>
+        <div class="spec-grid__wide"><dt>New 375 m heat cells per day (UTC)</dt><dd id="situation-growth">—</dd></div>
+      </dl>
+      <h3 class="situation__subtitle">Heat areas, last 24 h, by fire radiative power</h3>
+      <ul class="situation__legend" aria-label="Heat area colors">
+        <li><span class="swatch swatch--0"></span>Low confidence</li>
+        <li><span class="swatch swatch--1"></span>Under 10 MW</li>
+        <li><span class="swatch swatch--2"></span>10 to 50 MW</li>
+        <li><span class="swatch swatch--3"></span>50 to 200 MW</li>
+        <li><span class="swatch swatch--4"></span>200 MW and above</li>
+        <li><span class="swatch swatch--outside"></span>Outside the perimeter</li>
+      </ul>
+      <h3 class="situation__subtitle">NWS alerts at the origin</h3>
+      <ul id="situation-alerts" class="situation__list"></ul>
+      <h3 class="situation__subtitle">Download for TAK, Avenza, or Google Earth</h3>
+      <p class="situation__exports">
+        <a id="export-kmz-24" class="situation__export">KMZ · 24 h</a>
+        <a id="export-kmz-72" class="situation__export">KMZ · 72 h</a>
+        <a id="export-kml-24" class="situation__export">KML · 24 h</a>
+        <a id="export-geojson-24" class="situation__export">GeoJSON · 24 h</a>
+      </p>
+      <ul id="situation-notes" class="situation__list situation__notes"></ul>
+    </section>
+
     <p id="error-message" class="error" role="alert" hidden></p>
   </section>
+
+  <p id="fire-weather-banner" class="fire-weather-banner" role="status" hidden></p>
 
   <section class="timeline" aria-label="Fire progression timeline">
     <button id="play-button" class="timeline__button" type="button" aria-label="Play timeline">Play</button>

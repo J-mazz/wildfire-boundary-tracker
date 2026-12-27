@@ -1,12 +1,15 @@
 import type maplibregl from 'maplibre-gl';
 import {
   LAYER_FIRMS,
+  LAYER_HEAT_AREA_FILL,
+  LAYER_HEAT_AREA_LINE,
   LAYER_SAM_FILL,
   LAYER_SAM_LINE,
   OPERATIONAL_LAYERS,
   ORDERED_OVERLAY_LAYER_IDS,
   RASTER_ASSERTION_LAYER_IDS,
   SOURCE_FIRMS,
+  SOURCE_HEAT_AREAS,
   SOURCE_OPERATIONAL,
   SOURCE_SAM
 } from './MapStyle';
@@ -15,6 +18,7 @@ function layersForSource(sourceId: string): readonly string[] {
   if (sourceId === SOURCE_SAM) return [LAYER_SAM_FILL, LAYER_SAM_LINE];
   if (sourceId === SOURCE_OPERATIONAL) return OPERATIONAL_LAYERS;
   if (sourceId === SOURCE_FIRMS) return [LAYER_FIRMS];
+  if (sourceId === SOURCE_HEAT_AREAS) return [LAYER_HEAT_AREA_FILL, LAYER_HEAT_AREA_LINE];
   throw new Error(`Unknown overlay source: ${sourceId}`);
 }
 

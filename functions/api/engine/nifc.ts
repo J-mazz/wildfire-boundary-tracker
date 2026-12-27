@@ -87,6 +87,11 @@ function perimeterCollection(value: unknown): PerimeterResult['collection'] {
   return collection as PerimeterResult['collection'];
 }
 
+/** Validates a WFIGS perimeter GeoJSON value (fresh or cached); null when it has no features. */
+export function perimeterFromValue(value: unknown): PerimeterResult | null {
+  return perimeterResult(perimeterCollection(value));
+}
+
 function perimeterResult(collection: PerimeterResult['collection']): PerimeterResult | null {
   if (collection.features.length === 0) return null;
   const newestTimestamp = newestPerimeterTimestamp(collection.features);
@@ -104,10 +109,11 @@ export async function fetchCurrentPerimeter(irwinId: string): Promise<PerimeterR
     outFields: 'poly_IncidentName,poly_GISAcres,poly_PolygonDateTime,poly_MapMethod,poly_Source',
     returnGeometry: 'true',
     outSR: '4326',
+    geometryPrecision: '5',
     f: 'geojson'
   });
   const value = await upstreamJson('NIFC perimeter service', `${NIFC_PERIMETER_QUERY}?${query}`, {
     headers: { Accept: 'application/geo+json, application/json' }
   });
-  return perimeterResult(perimeterCollection(value));
+  return perimeterFromValue(value);
 }

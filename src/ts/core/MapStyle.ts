@@ -12,11 +12,22 @@ export const BASE_LAYER = 'world-imagery';
 export const SOURCE_SAM = 'sam-fire-body';
 export const SOURCE_OPERATIONAL = 'operational-vectors';
 export const SOURCE_FIRMS = 'viirs-trail';
+/** Smooth filled heat areas derived per frame from the VIIRS points (see shared/heatAreas). */
+export const SOURCE_HEAT_AREAS = 'viirs-heat-areas';
+export const LAYER_HEAT_AREA_FILL = 'viirs-heat-area-fill';
+export const LAYER_HEAT_AREA_LINE = 'viirs-heat-area-outline';
+/** Tap-to-measure overlay: the tapped point and lines to its nearest targets. */
+export const SOURCE_MEASURE = 'measure';
+export const LAYER_MEASURE_LINES = 'measure-lines';
+export const LAYER_MEASURE_POINT = 'measure-point';
 export const SOURCE_SENTINEL = 'sentinel-acquisition';
 export const LAYER_SAM_FILL = 'sam-body-fill';
 export const LAYER_SAM_LINE = 'sam-body-outline';
 export const LAYER_FIRMS = 'viirs-thermal-field';
 export const LAYER_SENTINEL = 'sentinel-acquisition';
+/** Recent VIIRS cells outside the current perimeter: the "past the line" overlay. */
+export const LAYER_HEAT_OUTSIDE = 'operational-heat-outside';
+export const HEAT_OUTSIDE_CONTEXT = 'heat-outside-perimeter';
 
 export const DEFAULT_BASE_IMAGERY: BaseImagery = {
   tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
@@ -37,10 +48,13 @@ export const OPERATIONAL_LAYERS = [
   ...CONTEXT_LABEL_LAYERS,
   'operational-fill',
   'operational-line',
-  'operational-points'
+  'operational-points',
+  LAYER_HEAT_OUTSIDE
 ] as const;
 export const ORDERED_OVERLAY_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
+  LAYER_HEAT_AREA_FILL,
+  LAYER_HEAT_AREA_LINE,
   LAYER_FIRMS,
   LAYER_SAM_FILL,
   LAYER_SAM_LINE,
@@ -48,10 +62,14 @@ export const ORDERED_OVERLAY_LAYER_IDS = [
   'operational-fill',
   'operational-line',
   'operational-points',
-  'event-area-outline'
+  LAYER_HEAT_OUTSIDE,
+  'event-area-outline',
+  LAYER_MEASURE_LINES,
+  LAYER_MEASURE_POINT
 ] as const;
 export const RASTER_ASSERTION_LAYER_IDS = [
   ...CONTEXT_LINE_LAYERS,
+  LAYER_HEAT_AREA_FILL,
   LAYER_FIRMS,
   LAYER_SAM_FILL,
   LAYER_SAM_LINE,
@@ -86,7 +104,9 @@ export function persistentSources(): ReadonlyArray<[string, GeoJSONSourceSpecifi
       data: EMPTY_COLLECTION,
       attribution: '© OpenStreetMap contributors'
     }],
-    [SOURCE_FIRMS, { type: 'geojson', data: EMPTY_COLLECTION }]
+    [SOURCE_FIRMS, { type: 'geojson', data: EMPTY_COLLECTION }],
+    [SOURCE_HEAT_AREAS, { type: 'geojson', data: EMPTY_COLLECTION }],
+    [SOURCE_MEASURE, { type: 'geojson', data: EMPTY_COLLECTION }]
   ];
 }
 
@@ -233,6 +253,72 @@ export function persistentLayers(): LayerSpecification[] {
         'circle-radius': 4,
         'circle-stroke-color': '#fff',
         'circle-stroke-width': 1
+      }
+    },
+    {
+      id: LAYER_MEASURE_LINES,
+      type: 'line',
+      source: SOURCE_MEASURE,
+      filter: ['==', ['geometry-type'], 'LineString'],
+      layout: { 'line-cap': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'kind'], 'perimeter', '#fbbf24', 'nearestOutsideHeat', '#ff2bd6', '#ffffff'],
+        'line-width': 2,
+        'line-dasharray': [2, 2]
+      }
+    },
+    {
+      id: LAYER_MEASURE_POINT,
+      type: 'circle',
+      source: SOURCE_MEASURE,
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-color': '#38bdf8',
+        'circle-radius': 6,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2
+      }
+    },
+    {
+      id: LAYER_HEAT_AREA_FILL,
+      type: 'fill',
+      source: SOURCE_HEAT_AREAS,
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['coalesce', ['get', 'color'], '#b91c1c'],
+        // Bands stack from least to most significant; the hottest cores read most solid.
+        'fill-opacity': ['match', ['get', 'band'], 0, 0.22, 1, 0.34, 2, 0.42, 3, 0.5, 0.58],
+        'fill-antialias': true
+      }
+    },
+    {
+      id: LAYER_HEAT_AREA_LINE,
+      type: 'line',
+      source: SOURCE_HEAT_AREAS,
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: {
+        'line-color': ['coalesce', ['get', 'color'], '#b91c1c'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 1.4],
+        'line-opacity': 0.85
+      }
+    },
+    {
+      id: LAYER_HEAT_OUTSIDE,
+      type: 'circle',
+      source: SOURCE_OPERATIONAL,
+      filter: ['==', ['get', 'contextType'], HEAT_OUTSIDE_CONTEXT],
+      layout: { visibility: 'none' },
+      paint: {
+        // Hollow magenta rings: distinct from the heat ramp and readable on burned imagery.
+        'circle-color': 'rgba(236, 72, 153, 0.18)',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 12, 7, 15, 11],
+        'circle-stroke-color': [
+          'interpolate', ['linear'], ['coalesce', ['get', 'ageHours'], 0],
+          0, '#ff2bd6',
+          12, '#f472b6',
+          24, '#f9a8d4'
+        ],
+        'circle-stroke-width': 2.2
       }
     },
     {

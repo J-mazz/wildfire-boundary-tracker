@@ -4,6 +4,9 @@ import type { BaseImagery, Bounds, EventConfiguration, FireBootstrap, Snapshot }
 import { MapOverlayManager } from './MapOverlayManager';
 import { SentinelRaster } from './SentinelRaster';
 import { VectorLayerData } from './VectorLayerData';
+import { heatAreasFromCollection } from './HeatAreaData';
+import { measureFrom, measureOverlay, type MeasureResult } from '../measure/measure';
+import type { FeatureCollection } from 'geojson';
 import {
   BASE_LAYER,
   BASE_SOURCE,
@@ -11,6 +14,9 @@ import {
   DEFAULT_BASE_IMAGERY,
   EVENT_AREA_LAYER,
   SOURCE_FIRMS,
+  EMPTY_COLLECTION,
+  SOURCE_HEAT_AREAS,
+  SOURCE_MEASURE,
   SOURCE_OPERATIONAL,
   SOURCE_SAM,
   eventAreaData,
@@ -37,6 +43,11 @@ export class MapController {
   private terrainMode = false;
   private currentImageryKey: string;
   private errorHandler: (message: string) => void = () => undefined;
+  private lastOperational: FeatureCollection = EMPTY_COLLECTION;
+  private lastFirms: FeatureCollection = EMPTY_COLLECTION;
+  private measureMode = false;
+  private measurePoint: [number, number] | null = null;
+  private measureHandler: (result: MeasureResult | null) => void = () => undefined;
 
   constructor(container: string, bootstrap?: FireBootstrap | null) {
     const imagery = bootstrap?.baseImagery ?? DEFAULT_BASE_IMAGERY;
@@ -59,6 +70,33 @@ export class MapController {
       this.installPersistentLayers();
       resolve();
     }));
+    this.map.on('click', (event) => {
+      if (!this.measureMode) return;
+      this.measurePoint = [event.lngLat.lng, event.lngLat.lat];
+      this.updateMeasure();
+    });
+  }
+
+  onMeasure(handler: (result: MeasureResult | null) => void): void {
+    this.measureHandler = handler;
+  }
+
+  /** While on, a tap measures from that point. Turning it off clears the overlay. */
+  setMeasureMode(enabled: boolean): void {
+    this.measureMode = enabled;
+    this.map.getCanvas().style.cursor = enabled ? 'crosshair' : '';
+    if (!enabled) this.clearMeasure();
+  }
+
+  clearMeasure(): void {
+    this.measurePoint = null;
+    this.updateMeasure();
+  }
+
+  private updateMeasure(): void {
+    const result = this.measurePoint ? measureFrom(this.measurePoint, this.lastOperational, this.lastFirms) : null;
+    (this.map.getSource(SOURCE_MEASURE) as GeoJSONSource | undefined)?.setData(measureOverlay(result));
+    this.measureHandler(result);
   }
 
   onError(handler: (message: string) => void): void {
@@ -123,9 +161,16 @@ export class MapController {
     (this.map.getSource(SOURCE_SAM) as GeoJSONSource).setData(samData);
     (this.map.getSource(SOURCE_OPERATIONAL) as GeoJSONSource).setData(operationalData);
     (this.map.getSource(SOURCE_FIRMS) as GeoJSONSource).setData(firmsData);
+    const heatAreas = heatAreasFromCollection(firmsData);
+    (this.map.getSource(SOURCE_HEAT_AREAS) as GeoJSONSource).setData(heatAreas);
     this.overlays.setVisibility(SOURCE_SAM, samLayers.length > 0);
     this.overlays.setVisibility(SOURCE_OPERATIONAL, operationalLayers.length > 0);
     this.overlays.setVisibility(SOURCE_FIRMS, firmsLayers.length > 0);
+    this.overlays.setVisibility(SOURCE_HEAT_AREAS, heatAreas.features.length > 0);
+    this.lastOperational = operationalData;
+    this.lastFirms = firmsData;
+    // A measurement follows the timeline: distances update to the frame on screen.
+    if (this.measurePoint) this.updateMeasure();
     this.overlays.raise();
   }
 
